@@ -1,0 +1,119 @@
+# DSN will be set via environment variable DSN
+# The DSN environment variable is passed from docker-compose.yml
+
+serve:
+  public:
+    base_url: http://localhost:4433/
+    cors:
+      enabled: true
+      allowed_origins:
+        - "*"
+      allowed_methods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - PATCH
+        - OPTIONS
+      allowed_headers:
+        - Authorization
+        - Content-Type
+        - X-Requested-With
+      exposed_headers:
+        - Content-Type
+      allow_credentials: true
+      max_age: 0
+  admin:
+    base_url: http://localhost:4434/
+
+selfservice:
+  default_browser_return_url: http://localhost:4455/
+  allowed_return_urls:
+    - http://localhost:4455/
+    - http://localhost:3000/
+    - http://localhost:3000/dashboard
+
+  methods:
+    password:
+      enabled: true
+      config:
+        max_breaches: 0
+    totp:
+      enabled: true
+      config:
+        issuer: Ory Kratos
+    lookup_secret:
+      enabled: true
+    webauthn:
+      enabled: false
+    link:
+      enabled: false
+    code:
+      enabled: false
+    oidc:
+      enabled: false
+
+  flows:
+    error:
+      ui_url: http://localhost:3000/error
+    settings:
+      ui_url: http://localhost:3000/settings
+      privileged_session_max_age: 15m
+      required_aal: highest_available
+    recovery:
+      enabled: false
+      use: code
+      ui_url: http://localhost:3000/recovery
+      after:
+        default_browser_return_url: http://localhost:3000/
+    verification:
+      enabled: false
+      use: code
+      ui_url: http://localhost:3000/verification
+      after:
+        default_browser_return_url: http://localhost:3000/
+    logout:
+      after:
+        default_browser_return_url: http://localhost:3000/
+    login:
+      ui_url: http://localhost:3000/login
+      lifespan: 10m
+    registration:
+      lifespan: 10m
+      ui_url: http://localhost:3000/registration
+
+identity:
+  default_schema_id: default
+  schemas:
+    - id: default
+      url: file:///etc/config/kratos/identity.schema.json
+
+# Courier disabled - configure SMTP if email delivery is needed
+# courier:
+#   smtp:
+#     connection_uri: smtps://user:pass@host:587/?skip_ssl_verify=false
+#     from_address: noreply@yourdomain.com
+#     from_name: Ory Kratos
+#     headers:
+#       X-Custom-Header: value
+
+secrets:
+  cookie:
+    - 278c3f15e6a27cb61bbff2d0f1b28cb4
+  cipher:
+    - aeadc3508833502ef79570f00f026142
+
+log:
+  level: debug
+  format: json
+
+# Tracing disabled - uncomment and configure if Jaeger is available
+# tracing:
+#   provider: jaeger
+#   service_name: ory-kratos
+#   jaeger:
+#     local_agent_address: jaeger:6831
+#     sampling:
+#       server_url: http://jaeger:5778/sampling
+#       type: const
+#       value: 1

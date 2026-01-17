@@ -1,0 +1,182 @@
+[
+  {
+    "id": "kratos-public",
+    "match": {
+      "url": "<http|https>://<localhost|127.0.0.1|kratos>:4433/<.*>",
+      "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+    },
+    "authenticators": [
+      {
+        "handler": "anonymous"
+      }
+    ],
+    "authorizer": {
+      "handler": "allow"
+    },
+    "mutators": [
+      {
+        "handler": "noop"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "id": "kratos-admin",
+    "match": {
+      "url": "<http|https>://<localhost|127.0.0.1|kratos>:4434/<.*>",
+      "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+    },
+    "authenticators": [
+      {
+        "handler": "bearer_token",
+        "config": {
+          "check_session_url": "http://kratos:4434/sessions/whoami"
+        }
+      }
+    ],
+    "authorizer": {
+      "handler": "keto_engine_acp_ory",
+      "config": {
+        "required_action": "allow",
+        "required_resource": "admin:kratos",
+        "subject": "X-User-Id",
+        "flavor": "exact"
+      }
+    },
+    "mutators": [
+      {
+        "handler": "header"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "id": "hydra-public",
+    "match": {
+      "url": "<http|https>://<localhost|127.0.0.1|hydra>:4444/<.*>",
+      "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+    },
+    "authenticators": [
+      {
+        "handler": "anonymous"
+      }
+    ],
+    "authorizer": {
+      "handler": "allow"
+    },
+    "mutators": [
+      {
+        "handler": "noop"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "id": "hydra-admin",
+    "match": {
+      "url": "<http|https>://<localhost|127.0.0.1|hydra>:4445/<.*>",
+      "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+    },
+    "authenticators": [
+      {
+        "handler": "oauth2_introspection"
+      }
+    ],
+    "authorizer": {
+      "handler": "keto_engine_acp_ory",
+      "config": {
+        "required_action": "allow",
+        "required_resource": "admin:hydra",
+        "subject": "X-User-Id",
+        "flavor": "exact"
+      }
+    },
+    "mutators": [
+      {
+        "handler": "header"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "id": "keto-public",
+    "match": {
+      "url": "<http|https>://<localhost|127.0.0.1|keto>:4466/<.*>",
+      "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+    },
+    "authenticators": [
+      {
+        "handler": "bearer_token"
+      }
+    ],
+    "authorizer": {
+      "handler": "keto_engine_acp_ory",
+      "config": {
+        "required_action": "allow",
+        "required_resource": "read:keto",
+        "subject": "X-User-Id",
+        "flavor": "exact"
+      }
+    },
+    "mutators": [
+      {
+        "handler": "header"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "id": "api-tenant-scoped",
+    "match": {
+      "url": "<http|https>://<localhost|127.0.0.1|api>:8080/<.*>",
+      "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+    },
+    "authenticators": [
+      {
+        "handler": "bearer_token"
+      }
+    ],
+    "authorizer": {
+      "handler": "keto_engine_acp_ory",
+      "config": {
+        "required_action": "allow",
+        "required_resource": "tenant:{{ .Request.Header.Get \"X-Tenant-Id\" }}:api",
+        "subject": "X-User-Id",
+        "flavor": "exact"
+      }
+    },
+    "mutators": [
+      {
+        "handler": "header"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "id": "api-team-scoped",
+    "match": {
+      "url": "<http|https>://<localhost|127.0.0.1|api>:8080/teams/<.*>",
+      "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+    },
+    "authenticators": [
+      {
+        "handler": "bearer_token"
+      }
+    ],
+    "authorizer": {
+      "handler": "keto_engine_acp_ory",
+      "config": {
+        "required_action": "allow",
+        "required_resource": "team:{{ .Request.Header.Get \"X-Tenant-Id\" }}:{{ .Request.Path }}",
+        "subject": "X-User-Id",
+        "flavor": "exact"
+      }
+    },
+    "mutators": [
+      {
+        "handler": "header"
+      }
+    ],
+    "errors": []
+  }
+]

@@ -1,0 +1,89 @@
+serve:
+  public:
+    port: 4444
+    host: 0.0.0.0
+    cors:
+      enabled: true
+      allowed_origins:
+        - "*"
+      allowed_methods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - PATCH
+        - OPTIONS
+      allowed_headers:
+        - Authorization
+        - Content-Type
+        - X-Requested-With
+      exposed_headers:
+        - Content-Type
+      allow_credentials: true
+      max_age: 0
+  admin:
+    port: 4445
+    host: 0.0.0.0
+    cors:
+      enabled: true
+      allowed_origins:
+        - "*"
+      allowed_methods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - PATCH
+        - OPTIONS
+      allowed_headers:
+        - Authorization
+        - Content-Type
+        - X-Requested-With
+      exposed_headers:
+        - Content-Type
+      allow_credentials: true
+      max_age: 0
+
+# DSN will be set via environment variable DSN
+# The DSN environment variable is passed from docker-compose.yml
+
+urls:
+  self:
+    issuer: http://localhost:4444/
+  consent: http://localhost:3000/consent
+  login: http://localhost:3000/login
+  error: http://localhost:3000/error
+  logout: http://localhost:3000/logout
+  post_logout_redirect: http://localhost:3000/
+  registration: http://localhost:3000/registration
+
+strategies:
+  access_token: jwt
+  scope: exact
+
+oauth2:
+  expose_internal_errors: false
+  hashers:
+    algorithm: bcrypt
+    bcrypt:
+      cost: 12
+  session:
+    encrypt_at_rest: true
+  pkce:
+    enforced: true
+    enforced_for_public_clients: true
+
+log:
+  level: info
+  format: json
+
+# Tracing disabled - uncomment and configure if Jaeger is available
+# tracing:
+#   provider: jaeger
+#   service_name: ory-hydra
+#   jaeger:
+#     local_agent_address: jaeger:6831
+#     sampling:
+#       server_url: http://jaeger:5778/sampling
+#       type: const
+#       value: 1

@@ -1,0 +1,73 @@
+{
+  "$id": "https://schemas.ory.sh/presets/kratos/quickstart/email-password/identity.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Multi-Tenant Identity Schema",
+  "type": "object",
+  "properties": {
+    "traits": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "title": "Email",
+          "minLength": 3,
+          "ory.sh/kratos": {
+            "credentials": {
+              "password": {
+                "identifier": true
+              },
+              "totp": {
+                "account_name": true
+              }
+            },
+            "verification": {
+              "via": "email"
+            },
+            "recovery": {
+              "via": "email"
+            }
+          }
+        },
+        "name": {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "string",
+              "title": "First Name"
+            },
+            "last": {
+              "type": "string",
+              "title": "Last Name"
+            }
+          }
+        },
+        "tenant_id": {
+          "type": "string",
+          "title": "Tenant ID",
+          "description": "The tenant this identity belongs to"
+        },
+        "teams": {
+          "type": "array",
+          "title": "Teams",
+          "description": "List of team IDs the user belongs to",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "metadata": {
+          "type": "object",
+          "title": "Metadata",
+          "description": "Additional metadata for the identity",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "email",
+        "tenant_id"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

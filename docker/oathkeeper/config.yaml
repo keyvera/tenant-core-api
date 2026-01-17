@@ -1,0 +1,112 @@
+serve:
+  proxy:
+    port: 4455
+    host: 0.0.0.0
+    cors:
+      enabled: true
+      allowed_origins:
+        - "*"
+      allowed_methods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - PATCH
+      allowed_headers:
+        - Authorization
+        - Content-Type
+        - X-Requested-With
+        - X-Tenant-ID
+        - Accept-Language
+      exposed_headers:
+        - Content-Type
+        - Content-Language
+      allow_credentials: true
+      max_age: 0
+  api:
+    port: 4456
+    host: 0.0.0.0
+
+access_rules:
+  repositories:
+    - file:///etc/config/oathkeeper/rules.json
+
+authenticators:
+  anonymous:
+    enabled: true
+  bearer_token:
+    enabled: true
+    config:
+      check_session_url: http://kratos:4434/sessions/whoami
+      extra_from: email
+      subject_from: id
+  oauth2_introspection:
+    enabled: true
+    config:
+      introspection_url: http://hydra:4445/oauth2/introspect
+      token_from:
+        header: Authorization
+      scope_strategy: exact
+      required_scope:
+        - openid
+        - profile
+        - email
+  cookie_session:
+    enabled: true
+    config:
+      check_session_url: http://kratos:4434/sessions/whoami
+      preserve_path: true
+      only:
+        - ory_kratos_session
+
+authorizers:
+  allow:
+    enabled: true
+  deny:
+    enabled: true
+  keto_engine_acp_ory:
+    enabled: true
+    config:
+      base_url: http://keto:4466
+      required_action: allow
+      required_resource: ""
+      subject: X-User-Id
+      flavor: exact
+
+mutators:
+  noop:
+    enabled: true
+  header:
+    enabled: true
+    config:
+      headers:
+        X-User-Id: id
+        X-User-Email: email
+        X-Tenant-Id: traits.tenant_id
+        X-User-Teams: traits.teams
+  cookie:
+    enabled: false
+  id_token:
+    enabled: false
+
+errors:
+  handlers:
+    redirect:
+      config:
+        to: http://localhost:4455/error
+        return_to: http://localhost:4455/login
+        when:
+          - error:
+              - unauthorized
+              - forbidden
+          - request:
+              header:
+                accept:
+                  - text/html
+    json:
+      config:
+        verbose: true
+
+log:
+  level: debug
+  format: json

@@ -1,0 +1,281 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: ory-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    restart: unless-stopped
+    networks:
+      - ory-network
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=200"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "effective_cache_size=1GB"
+      - "-c"
+      - "maintenance_work_mem=64MB"
+      - "-c"
+      - "checkpoint_completion_target=0.9"
+      - "-c"
+      - "wal_buffers=16MB"
+      - "-c"
+      - "default_statistics_target=100"
+      - "-c"
+      - "random_page_cost=1.1"
+      - "-c"
+      - "effective_io_concurrency=200"
+      - "-c"
+      - "work_mem=4MB"
+      - "-c"
+      - "min_wal_size=1GB"
+      - "-c"
+      - "max_wal_size=4GB"
+
+  postgres-init:
+    image: postgres:17
+    container_name: ory-postgres-init
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGHOST: postgres
+      PGPORT: 5432
+    volumes:
+      - ./postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
+    command:
+      - bash
+      - -c
+      - |
+        until pg_isready -h postgres -U ${POSTGRES_USER}; do
+          echo "Waiting for PostgreSQL..."
+          sleep 1
+        done
+        /docker-entrypoint-initdb.d/init-databases.sh
+    restart: "no"
+    networks:
+      - ory-network
+
+  kratos-migrate:
+    image: oryd/kratos:v25.4.0
+    container_name: ory-kratos-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
+    command:
+      - migrate
+      - sql
+      - -e
+      - --yes
+      - -c
+      - /etc/config/kratos/config.yaml
+    environment:
+      - DSN=${KRATOS_DATABASE_URL}
+    volumes:
+      - ./kratos/config.yaml:/etc/config/kratos/config.yaml:ro
+      - ./kratos/identity.schema.json:/etc/config/kratos/identity.schema.json:ro
+    restart: "no"
+    networks:
+      - ory-network
+
+  kratos:
+    image: oryd/kratos:v25.4.0
+    container_name: ory-kratos
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
+      kratos-migrate:
+        condition: service_completed_successfully
+    command:
+      - serve
+      - -c
+      - /etc/config/kratos/config.yaml
+    environment:
+      - DSN=${KRATOS_DATABASE_URL}
+    ports:
+      - "4433:4433"
+      - "4434:4434"
+    volumes:
+      - ./kratos/config.yaml:/etc/config/kratos/config.yaml:ro
+      - ./kratos/identity.schema.json:/etc/config/kratos/identity.schema.json:ro
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4434/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - ory-network
+
+  hydra-migrate:
+    image: oryd/hydra:v25.4.0
+    container_name: ory-hydra-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
+    command:
+      - migrate
+      - sql
+      - -e
+      - --yes
+      - -c
+      - /etc/config/hydra/config.yaml
+    environment:
+      - DSN=${HYDRA_DATABASE_URL}
+      - SECRETS_SYSTEM=${HYDRA_SECRETS_SYSTEM}
+      - URLS_SELF_ISSUER=${HYDRA_URLS_SELF_ISSUER}
+      - URLS_CONSENT=${HYDRA_URLS_CONSENT}
+      - URLS_LOGIN=${HYDRA_URLS_LOGIN}
+    volumes:
+      - ./hydra/config.yaml:/etc/config/hydra/config.yaml:ro
+    restart: "no"
+    networks:
+      - ory-network
+
+  hydra:
+    image: oryd/hydra:v25.4.0
+    container_name: ory-hydra
+    depends_on:
+      postgres:
+        condition: service_healthy
+      hydra-migrate:
+        condition: service_completed_successfully
+    command:
+      - serve
+      - all
+      - --dev
+      - -c
+      - /etc/config/hydra/config.yaml
+    environment:
+      - DSN=${HYDRA_DATABASE_URL}
+      - SECRETS_SYSTEM=${HYDRA_SECRETS_SYSTEM}
+      - URLS_SELF_ISSUER=${HYDRA_URLS_SELF_ISSUER}
+      - URLS_CONSENT=${HYDRA_URLS_CONSENT}
+      - URLS_LOGIN=${HYDRA_URLS_LOGIN}
+    ports:
+      - "4444:4444"
+      - "4445:4445"
+    volumes:
+      - ./hydra/config.yaml:/etc/config/hydra/config.yaml:ro
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4445/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - ory-network
+
+  keto-migrate:
+    image: oryd/keto:v25.4.0
+    container_name: ory-keto-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
+    command:
+      - migrate
+      - up
+      - -y
+      - -c
+      - /etc/config/keto/config.yaml
+    environment:
+      - DSN=${KETO_DATABASE_URL}
+    volumes:
+      - ./keto/config.yaml:/etc/config/keto/config.yaml:ro
+    restart: "no"
+    networks:
+      - ory-network
+
+  keto:
+    image: oryd/keto:v25.4.0
+    container_name: ory-keto
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keto-migrate:
+        condition: service_completed_successfully
+    command:
+      - serve
+      - -c
+      - /etc/config/keto/config.yaml
+    environment:
+      - DSN=${KETO_DATABASE_URL}
+    ports:
+      - "4466:4466"
+      - "4467:4467"
+    volumes:
+      - ./keto/config.yaml:/etc/config/keto/config.yaml:ro
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4466/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - ory-network
+
+  oathkeeper:
+    image: oryd/oathkeeper:v25.4.0
+    container_name: ory-oathkeeper
+    depends_on:
+      - kratos
+      - hydra
+      - keto
+    command:
+      - serve
+      - -c
+      - /etc/config/oathkeeper/config.yaml
+    environment:
+      - LOG_LEVEL=${OATHKEEPER_LOG_LEVEL:-info}
+    ports:
+      - "4455:4455"
+      - "4456:4456"
+    volumes:
+      - ./oathkeeper/config.yaml:/etc/config/oathkeeper/config.yaml:ro
+      - ./oathkeeper/rules.json:/etc/config/oathkeeper/rules.json:ro
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4456/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - ory-network
+
+volumes:
+  postgres-data:
+    driver: local
+
+networks:
+  ory-network:
+    driver: bridge

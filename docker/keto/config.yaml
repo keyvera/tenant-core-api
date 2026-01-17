@@ -1,0 +1,22 @@
+# DSN must be set - will be overridden by environment variable if provided
+serve:
+  read:
+    port: 4466
+    host: 0.0.0.0
+  write:
+    port: 4467
+    host: 0.0.0.0
+namespaces:
+  - id: 0
+    name: tenants
+  - id: 1
+    name: teams
+  - id: 2
+    name: users
+  - id: 3
+    name: resources
+log:
+  level: info
+  format: json
+
+# Use: curl -X PUT http://localhost:4467/relation-tuples/namespaces/tenants
