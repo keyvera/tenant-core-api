@@ -1,4 +1,59 @@
+# OS files
 .DS_Store
-*.md
+Thumbs.db
+
+# Build artifacts
+bin/
+obj/
+[Bb]uild/
+[Bb]uilds/
+*.user
+*.suo
+*.cache
+*.dll
+*.exe
+*.pdb
+
+# Visual Studio
+.vs/
+*.vsidx
+*.vspscc
+*.vssscc
+
+# Rider
+.idea/
+*.sln.iml
+
+# Environment files
 *.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+
+# Test results
+TestResults/
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+# User-specific files
+*.rsuser
+*.userosscache
+
+# Documentation (optional - uncomment if you want to ignore markdown files)
+*.md
+
+# Scripts (optional - uncomment if you want to ignore scripts)
 scripts/
+appsettings.*.json
+.config/

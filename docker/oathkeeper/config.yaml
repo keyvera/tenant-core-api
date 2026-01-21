@@ -4,8 +4,11 @@ serve:
     host: 0.0.0.0
     cors:
       enabled: true
+      # SECURITY: ALLOWED_ORIGINS environment variable MUST be set in production
+      # Default values are for development only. Production must specify exact origins.
+      # Example: ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
       allowed_origins:
-        - "*"
+        - "${ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}"
       allowed_methods:
         - GET
         - POST

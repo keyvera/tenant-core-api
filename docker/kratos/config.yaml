@@ -3,11 +3,15 @@
 
 serve:
   public:
-    base_url: http://localhost:4433/
+    base_url: http://localhost:4433
     cors:
       enabled: true
       allowed_origins:
-        - "*"
+        - "http://localhost:3000"
+        - "http://localhost:3001"
+        - "http://localhost:3002"
+        - "http://localhost:3003"
+        - "http://localhost:3004"
       allowed_methods:
         - GET
         - POST
@@ -45,11 +49,23 @@ selfservice:
     lookup_secret:
       enabled: true
     webauthn:
-      enabled: false
+      enabled: true
+      config:
+        passwordless: true
+        rp:
+          display_name: "Keyvera IAM Platform"
+          id: "localhost"
+          origins:
+            - "http://localhost:3000"
+            - "http://localhost:3001"
     link:
-      enabled: false
+      enabled: true
+      config:
+        lifespan: 1h
     code:
-      enabled: false
+      enabled: true
+      config:
+        passwordless_enabled: true
     oidc:
       enabled: false
 
@@ -61,13 +77,13 @@ selfservice:
       privileged_session_max_age: 15m
       required_aal: highest_available
     recovery:
-      enabled: false
+      enabled: true
       use: code
       ui_url: http://localhost:3000/recovery
       after:
         default_browser_return_url: http://localhost:3000/
     verification:
-      enabled: false
+      enabled: true
       use: code
       ui_url: http://localhost:3000/verification
       after:
@@ -78,9 +94,30 @@ selfservice:
     login:
       ui_url: http://localhost:3000/login
       lifespan: 10m
+      after:
+        default_browser_return_url: http://localhost:3000/
     registration:
       lifespan: 10m
       ui_url: http://localhost:3000/registration
+
+hashers:
+  algorithm: argon2
+  argon2:
+    parallelism: 1
+    memory: "128MB"
+    iterations: 3
+    salt_length: 16
+    key_length: 32
+
+session:
+  whoami:
+    required_aal: highest_available
+  cookie:
+    domain: localhost
+    path: /
+    same_site: Lax
+    persistent: true
+    secure: "false" # TODO: Change to true in production
 
 identity:
   default_schema_id: default
@@ -97,11 +134,6 @@ identity:
 #     headers:
 #       X-Custom-Header: value
 
-secrets:
-  cookie:
-    - 278c3f15e6a27cb61bbff2d0f1b28cb4
-  cipher:
-    - aeadc3508833502ef79570f00f026142
 
 log:
   level: debug
